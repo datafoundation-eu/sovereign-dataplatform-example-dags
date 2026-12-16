@@ -20,7 +20,7 @@ from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOpe
 from airflow.sdk import DAG, Asset, Param
 
 # "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
-TEAM_PREFIX = "t_sovereign_examples__"
+TEAM_PREFIX = "t_de15c587aee2__"
 
 SILVER_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.silver_orders")
 REF_REGIONS = Asset(name=f"{TEAM_PREFIX}examples.sales.ref_regions")

@@ -28,7 +28,7 @@ from airflow.sdk import DAG, Asset, Param
 # In a team's DAG bundle the platform only accepts DAG ids that start with the team's
 # Airflow name, e.g. "t_0123456789ab__". Set it here; it also prefixes the asset names,
 # so two teams running these examples do not trigger each other's DAGs.
-TEAM_PREFIX = "t_sovereign_examples__"
+TEAM_PREFIX = "t_de15c587aee2__"
 
 # Asset names are the contract between DAGs: the consumers in this repo schedule on
 # exactly these names, so a rename here must happen there too.
