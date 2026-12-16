@@ -20,15 +20,17 @@ from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOpe
 from airflow.sdk import DAG, Asset, Param
 
 # "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
-TEAM_PREFIX = ""
+TEAM_PREFIX = "t_sovereign_examples__"
 
 SILVER_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.silver_orders")
 REF_REGIONS = Asset(name=f"{TEAM_PREFIX}examples.sales.ref_regions")
 GOLD_DAILY_REVENUE = Asset(name=f"{TEAM_PREFIX}examples.sales.gold_daily_revenue")
 
 # Empty: the repository of the git_default connection (see example_bronze_orders.py).
-NOTEBOOK_REPO_URL = ""
-NOTEBOOK_REPO_BRANCH = "main"
+# Deploy branch for dataprocessing internal: its git_default is a placeholder without a
+# password, so the notebooks come from this public repository and no credential leaves.
+NOTEBOOK_REPO_URL = "https://github.com/datafoundation-eu/sovereign-dataplatform-example-dags.git"
+NOTEBOOK_REPO_BRANCH = "deploy/dataprocessing-internal"
 
 with DAG(
     dag_id=f"{TEAM_PREFIX}example_gold_daily_revenue",

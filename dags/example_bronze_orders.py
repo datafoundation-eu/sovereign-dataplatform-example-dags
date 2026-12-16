@@ -28,7 +28,7 @@ from airflow.sdk import DAG, Asset, Param
 # In a team's DAG bundle the platform only accepts DAG ids that start with the team's
 # Airflow name, e.g. "t_0123456789ab__". Set it here; it also prefixes the asset names,
 # so two teams running these examples do not trigger each other's DAGs.
-TEAM_PREFIX = ""
+TEAM_PREFIX = "t_sovereign_examples__"
 
 # Asset names are the contract between DAGs: the consumers in this repo schedule on
 # exactly these names, so a rename here must happen there too.
@@ -38,8 +38,10 @@ BRONZE_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.bronze_orders")
 # one the platform's DAG bundles come from. SparkNotebookOperator clones with
 # git_default's credentials, so a URL on another git host would receive them. It adds
 # those credentials when the DAG is parsed, so a templated URL would clone without them.
-NOTEBOOK_REPO_URL = ""
-NOTEBOOK_REPO_BRANCH = "main"
+# Deploy branch for dataprocessing internal: its git_default is a placeholder without a
+# password, so the notebooks come from this public repository and no credential leaves.
+NOTEBOOK_REPO_URL = "https://github.com/datafoundation-eu/sovereign-dataplatform-example-dags.git"
+NOTEBOOK_REPO_BRANCH = "deploy/dataprocessing-internal"
 
 with DAG(
     dag_id=f"{TEAM_PREFIX}example_bronze_orders",
