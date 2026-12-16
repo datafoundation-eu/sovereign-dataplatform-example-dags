@@ -28,7 +28,7 @@ flowchart LR
 | `example_bronze_orders_on_demand` | a trigger form with validated `Param`s, passed to the notebook | you trigger it |
 | `example_reference_regions` | a reference table refreshed on demand | you trigger it |
 | `example_silver_orders` | a DAG scheduled on an asset; an idempotent `MERGE` | bronze has a new event |
-| `example_gold_daily_revenue` | an asset **condition** (`silver & regions`) | both inputs have new events |
+| `example_gold_daily_revenue` | an asset **condition** (`silver \| regions`) | either input has a new event |
 | `example_region_reports` | dynamic task mapping: one Spark job per region, at most 2 at a time | gold has a new event |
 
 To see it work: trigger `example_reference_regions` once, then `example_bronze_orders`.
@@ -47,8 +47,9 @@ notebook serves a scheduled run, a manual run with other values, and a run in
 JupyterHub with the defaults.
 
 **Assets instead of schedules.** A task with `outlets=[asset]` records an event on that
-asset when it succeeds. A DAG with `schedule=[asset]` runs after each event, and
-`schedule=(a & b)` once *both* have new events (`|` for either). There is no polling
+asset when it succeeds. A DAG with `schedule=[asset]` runs after each event,
+`schedule=(a | b)` after an event on either, and `schedule=(a & b)` once *both* have new
+events since its last run. There is no polling
 and no guessing how long the previous step takes. Assets are matched by **name**: keep
 the names in the DAGs in step when you copy or rename them.
 
@@ -74,8 +75,8 @@ UI, and each task has its own `doc_md`. Python functions have Google-style docst
 3. **In a team's DAG bundle.** With multiple teams, every DAG id in a team's bundle must
    start with that team's Airflow name and two underscores, for example
    `t_0123456789ab__example_bronze_orders`; the platform rejects other DAG ids in that
-   bundle. Prefix the `dag_id`s when you copy the DAGs, and give the asset names a team
-   prefix too, so two teams' pipelines do not trigger each other.
+   bundle. Set `TEAM_PREFIX` at the top of each DAG file to that prefix: it prefixes the
+   DAG id and the asset names, so two teams' pipelines do not trigger each other.
 
 ## Repository layout
 

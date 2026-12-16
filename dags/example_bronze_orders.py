@@ -25,9 +25,14 @@ import datetime
 from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
 from airflow.sdk import DAG, Asset, Param
 
+# In a team's DAG bundle the platform only accepts DAG ids that start with the team's
+# Airflow name, e.g. "t_0123456789ab__". Set it here; it also prefixes the asset names,
+# so two teams running these examples do not trigger each other's DAGs.
+TEAM_PREFIX = ""
+
 # Asset names are the contract between DAGs: the consumers in this repo schedule on
 # exactly these names, so a rename here must happen there too.
-BRONZE_ORDERS = Asset(name="examples.sales.bronze_orders")
+BRONZE_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.bronze_orders")
 
 # Empty: check the notebooks out from the repository of the git_default connection, the
 # one the platform's DAG bundles come from. SparkNotebookOperator clones with
@@ -37,14 +42,14 @@ NOTEBOOK_REPO_URL = ""
 NOTEBOOK_REPO_BRANCH = "main"
 
 with DAG(
-    dag_id="example_bronze_orders",
+    dag_id=f"{TEAM_PREFIX}example_bronze_orders",
     schedule=None,
     start_date=datetime.datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,
     params={
-        "catalog": Param("examples", type="string", description="Unity Catalog catalog to write to."),
-        "schema": Param("sales", type="string", description="Schema inside the catalog."),
+        "catalog": Param("examples", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Unity Catalog catalog to write to."),
+        "schema": Param("sales", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Schema inside the catalog."),
     },
     tags=["example", "notebook", "assets", "bronze"],
 ) as dag:

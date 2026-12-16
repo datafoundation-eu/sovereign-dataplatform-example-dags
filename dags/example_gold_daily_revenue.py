@@ -1,9 +1,10 @@
-"""Build the daily revenue per region once both of its inputs have changed.
+"""Rebuild the daily revenue per region whenever one of its inputs changes.
 
-Scheduled on an asset **condition**: ``silver_orders & ref_regions`` starts a run
-only after *both* assets have received an event since the last run. The ``|``
-operator would start a run on either. This keeps the gold table from being
-rebuilt against a half-updated set of inputs.
+Scheduled on an asset **condition**: ``silver_orders | ref_regions`` starts a run
+after an event on *either* asset, so new orders and changed reference data both
+reach the gold table. ``&`` would wait until *both* have new events since the last
+run; that fits inputs that always change together, not a reference table that is
+refreshed by hand now and then.
 
 The notebook joins ``silver_orders`` with ``ref_regions`` and overwrites
 ``<catalog>.<schema>.gold_daily_revenue`` (revenue, order count and average order
@@ -18,23 +19,26 @@ import datetime
 from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
 from airflow.sdk import DAG, Asset, Param
 
-SILVER_ORDERS = Asset(name="examples.sales.silver_orders")
-REF_REGIONS = Asset(name="examples.sales.ref_regions")
-GOLD_DAILY_REVENUE = Asset(name="examples.sales.gold_daily_revenue")
+# "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
+TEAM_PREFIX = ""
+
+SILVER_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.silver_orders")
+REF_REGIONS = Asset(name=f"{TEAM_PREFIX}examples.sales.ref_regions")
+GOLD_DAILY_REVENUE = Asset(name=f"{TEAM_PREFIX}examples.sales.gold_daily_revenue")
 
 # Empty: the repository of the git_default connection (see example_bronze_orders.py).
 NOTEBOOK_REPO_URL = ""
 NOTEBOOK_REPO_BRANCH = "main"
 
 with DAG(
-    dag_id="example_gold_daily_revenue",
-    schedule=(SILVER_ORDERS & REF_REGIONS),
+    dag_id=f"{TEAM_PREFIX}example_gold_daily_revenue",
+    schedule=(SILVER_ORDERS | REF_REGIONS),
     start_date=datetime.datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,
     params={
-        "catalog": Param("examples", type="string", description="Unity Catalog catalog to read and write."),
-        "schema": Param("sales", type="string", description="Schema inside the catalog."),
+        "catalog": Param("examples", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Unity Catalog catalog to read and write."),
+        "schema": Param("sales", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Schema inside the catalog."),
     },
     tags=["example", "notebook", "assets", "gold"],
 ) as dag:

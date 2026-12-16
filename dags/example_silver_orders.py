@@ -18,23 +18,26 @@ import datetime
 from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
 from airflow.sdk import DAG, Asset, Param
 
-BRONZE_ORDERS = Asset(name="examples.sales.bronze_orders")
-SILVER_ORDERS = Asset(name="examples.sales.silver_orders")
+# "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
+TEAM_PREFIX = ""
+
+BRONZE_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.bronze_orders")
+SILVER_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.silver_orders")
 
 # Empty: the repository of the git_default connection (see example_bronze_orders.py).
 NOTEBOOK_REPO_URL = ""
 NOTEBOOK_REPO_BRANCH = "main"
 
 with DAG(
-    dag_id="example_silver_orders",
+    dag_id=f"{TEAM_PREFIX}example_silver_orders",
     schedule=[BRONZE_ORDERS],
     start_date=datetime.datetime(2026, 1, 1),
     catchup=False,
     # Each run merges everything new, so a second queued run would only repeat the work.
     max_active_runs=1,
     params={
-        "catalog": Param("examples", type="string", description="Unity Catalog catalog to write to."),
-        "schema": Param("sales", type="string", description="Schema inside the catalog."),
+        "catalog": Param("examples", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Unity Catalog catalog to write to."),
+        "schema": Param("sales", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Schema inside the catalog."),
     },
     tags=["example", "notebook", "assets", "silver"],
 ) as dag:

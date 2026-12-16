@@ -14,21 +14,24 @@ import datetime
 from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
 from airflow.sdk import DAG, Asset, Param
 
-REF_REGIONS = Asset(name="examples.sales.ref_regions")
+# "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
+TEAM_PREFIX = ""
+
+REF_REGIONS = Asset(name=f"{TEAM_PREFIX}examples.sales.ref_regions")
 
 # Empty: the repository of the git_default connection (see example_bronze_orders.py).
 NOTEBOOK_REPO_URL = ""
 NOTEBOOK_REPO_BRANCH = "main"
 
 with DAG(
-    dag_id="example_reference_regions",
+    dag_id=f"{TEAM_PREFIX}example_reference_regions",
     schedule=None,
     start_date=datetime.datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,
     params={
-        "catalog": Param("examples", type="string", description="Unity Catalog catalog to write to."),
-        "schema": Param("sales", type="string", description="Schema inside the catalog."),
+        "catalog": Param("examples", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Unity Catalog catalog to write to."),
+        "schema": Param("sales", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Schema inside the catalog."),
     },
     tags=["example", "notebook", "assets", "reference"],
 ) as dag:

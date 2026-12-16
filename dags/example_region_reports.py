@@ -18,25 +18,28 @@ import json
 from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
 from airflow.sdk import DAG, Asset, Param, task
 
-GOLD_DAILY_REVENUE = Asset(name="examples.sales.gold_daily_revenue")
+# "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
+TEAM_PREFIX = ""
+
+GOLD_DAILY_REVENUE = Asset(name=f"{TEAM_PREFIX}examples.sales.gold_daily_revenue")
 
 # Empty: the repository of the git_default connection (see example_bronze_orders.py).
 NOTEBOOK_REPO_URL = ""
 NOTEBOOK_REPO_BRANCH = "main"
 
 with DAG(
-    dag_id="example_region_reports",
+    dag_id=f"{TEAM_PREFIX}example_region_reports",
     schedule=[GOLD_DAILY_REVENUE],
     start_date=datetime.datetime(2026, 1, 1),
     catchup=False,
     max_active_runs=1,
     params={
-        "catalog": Param("examples", type="string", description="Unity Catalog catalog to read and write."),
-        "schema": Param("sales", type="string", description="Schema inside the catalog."),
+        "catalog": Param("examples", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Unity Catalog catalog to read and write."),
+        "schema": Param("sales", type="string", pattern=r"^[A-Za-z0-9_]+$", description="Schema inside the catalog."),
         "regions": Param(
             ["NH", "ZH", "UT", "NB", "GE"],
             type="array",
-            items={"type": "string"},
+            items={"type": "string", "pattern": r"^[A-Za-z0-9_]+$"},
             description="Region codes to write a report for (codes from ref_regions).",
         ),
     },

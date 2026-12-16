@@ -17,14 +17,17 @@ import datetime
 from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
 from airflow.sdk import DAG, Asset, Param
 
-BRONZE_ORDERS = Asset(name="examples.sales.bronze_orders")
+# "t_<team>__" in a team's DAG bundle (see example_bronze_orders.py).
+TEAM_PREFIX = ""
+
+BRONZE_ORDERS = Asset(name=f"{TEAM_PREFIX}examples.sales.bronze_orders")
 
 # Empty: the repository of the git_default connection (see example_bronze_orders.py).
 NOTEBOOK_REPO_URL = ""
 NOTEBOOK_REPO_BRANCH = "main"
 
 with DAG(
-    dag_id="example_bronze_orders_on_demand",
+    dag_id=f"{TEAM_PREFIX}example_bronze_orders_on_demand",
     schedule=None,
     start_date=datetime.datetime(2026, 1, 1),
     catchup=False,
@@ -47,8 +50,8 @@ with DAG(
             title="Number of orders",
             description="How many synthetic orders to generate.",
         ),
-        "catalog": Param("examples", type="string", title="Catalog"),
-        "schema": Param("sales", type="string", title="Schema"),
+        "catalog": Param("examples", type="string", pattern=r"^[A-Za-z0-9_]+$", title="Catalog"),
+        "schema": Param("sales", type="string", pattern=r"^[A-Za-z0-9_]+$", title="Schema"),
     },
     tags=["example", "notebook", "assets", "params", "bronze"],
 ) as dag:
