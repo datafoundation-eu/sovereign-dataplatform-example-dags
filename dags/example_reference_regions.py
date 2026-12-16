@@ -1,0 +1,45 @@
+"""Refresh the regions reference table.
+
+A small dimension table (``<catalog>.<schema>.ref_regions``) that the gold layer
+joins on. It changes rarely, so this DAG has no schedule: run it once, and again
+when the reference data changes. Each successful run emits an event on the
+``examples.sales.ref_regions`` asset, which ``example_gold_daily_revenue`` waits for
+together with the silver orders.
+"""
+
+from __future__ import annotations
+
+import datetime
+
+from airflow.providers.notebook.operators.spark_notebook import SparkNotebookOperator
+from airflow.sdk import DAG, Asset, Param
+
+REF_REGIONS = Asset(name="examples.sales.ref_regions")
+
+# Empty: the repository of the git_default connection (see example_bronze_orders.py).
+NOTEBOOK_REPO_URL = ""
+NOTEBOOK_REPO_BRANCH = "main"
+
+with DAG(
+    dag_id="example_reference_regions",
+    schedule=None,
+    start_date=datetime.datetime(2026, 1, 1),
+    catchup=False,
+    max_active_runs=1,
+    params={
+        "catalog": Param("examples", type="string", description="Unity Catalog catalog to write to."),
+        "schema": Param("sales", type="string", description="Schema inside the catalog."),
+    },
+    tags=["example", "notebook", "assets", "reference"],
+) as dag:
+    dag.doc_md = __doc__
+
+    refresh_regions = SparkNotebookOperator(
+        task_id="refresh_regions",
+        repo_url=NOTEBOOK_REPO_URL,
+        repo_branch=NOTEBOOK_REPO_BRANCH,
+        notebook_path="notebooks/reference_regions.ipynb",
+        notebook_parameters='{{ {"CATALOG": params.catalog, "SCHEMA": params.schema} | tojson }}',
+        outlets=[REF_REGIONS],
+        doc_md="Overwrites `ref_regions` with the current reference data.",
+    )
